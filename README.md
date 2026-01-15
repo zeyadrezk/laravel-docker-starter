@@ -1,59 +1,229 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Laravel Docker Starter Kit
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A beginner-friendly Docker setup for Laravel. Learn how to containerize your Laravel application with PHP, Nginx, MySQL, and Redis.
 
-## About Laravel
+## What is Docker?
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Docker lets you package your application with all its dependencies into **containers** - lightweight, isolated environments that run the same way everywhere.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+**Why use Docker?**
+- No need to install PHP, MySQL, Nginx locally
+- Same environment for all team members
+- Easy to share and deploy
+- Works on Windows, Mac, and Linux
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## What's Included
 
-## Learning Laravel
+| Service | Description | Port |
+|---------|-------------|------|
+| **PHP 8.4** | Runs your Laravel code | 9000 |
+| **Nginx** | Web server | 8080 |
+| **MySQL 8.0** | Database | 3306 |
+| **Redis** | Cache & Queues | 6379 |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Prerequisites
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+2. Make sure Docker is running (whale icon in menu bar)
 
-## Laravel Sponsors
+## Quick Start
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+# Clone this repo
+git clone https://github.com/zeyadrezk/laravel-docker-starter.git
+cd laravel-docker-starter
 
-### Premium Partners
+# Copy environment file
+cp .env.example .env
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+# Run setup (builds everything)
+make setup
 
-## Contributing
+# Open in browser
+open http://localhost:8080
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Project Structure
 
-## Code of Conduct
+```
+├── Dockerfile              # PHP image configuration
+├── docker-compose.yml      # Defines all services
+├── .dockerignore           # Files excluded from build
+├── .env.example            # Environment template
+├── Makefile                # Shortcut commands
+└── docker/
+    └── nginx/
+        └── nginx.conf      # Web server config
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Understanding the Files
 
-## Security Vulnerabilities
+### 1. Dockerfile
+Builds your PHP environment. Think of it as a recipe:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```dockerfile
+FROM php:8.4-fpm              # Start with PHP 8.4
+RUN apt-get install ...        # Install system packages
+RUN docker-php-ext-install ... # Install PHP extensions
+COPY . .                       # Copy your code
+CMD ["php-fpm"]                # Run PHP
+```
+
+### 2. docker-compose.yml
+Defines how services work together:
+
+```yaml
+services:
+  app:      # PHP-FPM (your Laravel code)
+  nginx:    # Web server (handles HTTP)
+  mysql:    # Database
+  redis:    # Cache
+```
+
+### 3. .env (Environment Variables)
+Key settings for Docker:
+
+```env
+DB_HOST=mysql      # Use service name, not localhost
+REDIS_HOST=redis   # Use service name, not localhost
+```
+
+**Why service names?** Docker creates an internal network where containers find each other by name.
+
+## Commands Reference
+
+| Action | Make (Short) | Docker (Full) |
+|--------|--------------|---------------|
+| First time setup | `make setup` | Build + install + migrate |
+| Start containers | `make up` | `docker-compose up -d` |
+| Stop containers | `make down` | `docker-compose down` |
+| Rebuild containers | `make build` | `docker-compose up -d --build` |
+| View logs | `make logs` | `docker-compose logs -f` |
+| List containers | `make ps` | `docker-compose ps` |
+| Enter PHP shell | `make shell` | `docker-compose exec app bash` |
+| Enter MySQL shell | `make mysql` | `docker-compose exec mysql mysql -u laravel -psecret laravel` |
+| Enter Redis CLI | `make redis` | `docker-compose exec redis redis-cli` |
+| Run tests | `make test` | `docker-compose exec app php artisan test` |
+| Fresh migrate | `make fresh` | `docker-compose exec app php artisan migrate:fresh --seed` |
+| Clear cache | `make clear` | `docker-compose exec app php artisan cache:clear` |
+
+## Artisan Commands
+
+| Action | Make (Short) | Docker (Full) |
+|--------|--------------|---------------|
+| Run migrate | `make artisan cmd="migrate"` | `docker-compose exec app php artisan migrate` |
+| Create model | `make artisan cmd="make:model Post -mc"` | `docker-compose exec app php artisan make:model Post -mc` |
+| Create controller | `make artisan cmd="make:controller UserController"` | `docker-compose exec app php artisan make:controller UserController` |
+| Run tinker | `make artisan cmd="tinker"` | `docker-compose exec app php artisan tinker` |
+| Clear config | `make artisan cmd="config:clear"` | `docker-compose exec app php artisan config:clear` |
+| Route list | `make artisan cmd="route:list"` | `docker-compose exec app php artisan route:list` |
+
+## Composer Commands
+
+| Action | Make (Short) | Docker (Full) |
+|--------|--------------|---------------|
+| Install packages | `make install` | `docker-compose exec app composer install` |
+| Require package | `make composer cmd="require laravel/sanctum"` | `docker-compose exec app composer require laravel/sanctum` |
+| Update packages | `make composer cmd="update"` | `docker-compose exec app composer update` |
+| Dump autoload | `make composer cmd="dump-autoload"` | `docker-compose exec app composer dump-autoload` |
+
+## Database Access
+
+**Via Terminal:**
+```bash
+make mysql
+# or
+docker-compose exec mysql mysql -u laravel -psecret laravel
+```
+
+**Via GUI (TablePlus, DBeaver, etc.):**
+| Setting | Value |
+|---------|-------|
+| Host | `127.0.0.1` |
+| Port | `3306` |
+| User | `laravel` |
+| Password | `secret` |
+| Database | `laravel` |
+
+## Troubleshooting
+
+| Problem | Solution (Make) | Solution (Docker) |
+|---------|-----------------|-------------------|
+| Container won't start | `make down && make build` | `docker-compose down && docker-compose up -d --build` |
+| Permission errors | `make shell` then `chmod -R 775 storage` | `docker-compose exec app chmod -R 775 storage bootstrap/cache` |
+| Database connection refused | Wait 10s, then `make artisan cmd="migrate"` | `docker-compose exec app php artisan migrate` |
+| Clear everything | `make down` then delete volumes | `docker-compose down -v && docker-compose up -d --build` |
+
+## How It Works
+
+```
+Browser Request (localhost:8080)
+        ↓
+    [ Nginx ]  ←── Serves static files (CSS, JS, images)
+        ↓
+    [ PHP-FPM ]  ←── Runs Laravel code
+        ↓
+    [ MySQL ]  ←── Stores data
+    [ Redis ]  ←── Caches data
+```
+
+1. **Nginx** receives HTTP requests on port 8080
+2. Static files are served directly
+3. PHP requests go to **PHP-FPM** on port 9000
+4. Laravel connects to **MySQL** and **Redis** using service names
+
+## How Makefile Works
+
+A `Makefile` is a simple way to create shortcuts for long commands.
+
+**Structure:**
+```makefile
+command-name:
+	actual command to run
+```
+
+**Example:**
+```makefile
+up:
+	docker-compose up -d
+
+down:
+	docker-compose down
+```
+
+**Usage:**
+```bash
+make up    # runs: docker-compose up -d
+make down  # runs: docker-compose down
+```
+
+**With arguments:**
+```makefile
+artisan:
+	docker-compose exec app php artisan $(cmd)
+```
+
+```bash
+make artisan cmd="migrate"
+# runs: docker-compose exec app php artisan migrate
+```
+
+**View all commands:**
+```bash
+make help
+```
+
+## Learn More
+
+- [Docker Documentation](https://docs.docker.com/)
+- [Laravel Documentation](https://laravel.com/docs)
+- [Docker Compose Reference](https://docs.docker.com/compose/)
+- [Makefile Tutorial](https://makefiletutorial.com/)
+
+## Author
+
+**Zeyad Rezk** - [GitHub](https://github.com/zeyadrezk)
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT License - feel free to use this for your projects!
